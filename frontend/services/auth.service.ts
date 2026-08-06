@@ -1,4 +1,6 @@
 import { verifyToken } from "@clerk/backend";
+import  prisma  from "../lib/prisma";
+import { User } from "../lib/generated/prisma/client";
 export class AuthService {
   static async getCurrentUser(request: Request): Promise<User | null> {
     try {
