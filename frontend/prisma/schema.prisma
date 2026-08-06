@@ -1,0 +1,198 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  
+}
+
+enum InterviewDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum InterviewStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
+
+enum ResumeStatus {
+  UPLOADED
+  ANALYZED
+  FAILED
+}
+
+model User {
+  id        String  @id @default(cuid())
+  clerkId   String  @unique
+  email     String  @unique
+  firstName String?
+  lastName  String?
+  imageUrl  String?
+
+  resumes           Resume[]
+  jobDescriptions   JobDescription[]
+  interviewSessions InterviewSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Resume {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  fileName String
+  fileUrl  String
+  rawText  String?
+
+  status ResumeStatus @default(UPLOADED)
+
+  analysis ResumeAnalysis?
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  comparisons Comparison[]
+
+  @@index([userId])
+}
+
+model ResumeAnalysis {
+  id String @id @default(cuid())
+
+  resumeId String @unique
+  resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  analysis Json
+
+  provider      String @default("OpenAI")
+  model         String @default("gpt-5")
+  promptVersion String @default("v1")
+
+  createdAt DateTime @default(now())
+}
+
+model JobDescription {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title   String?
+  company String?
+
+  description String
+
+  analysis JDAnalysis?
+
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  comparisons Comparison[]
+
+  @@index([userId])
+}
+
+model JDAnalysis {
+  id String @id @default(cuid())
+
+  jobDescriptionId String @unique
+
+  jobDescription JobDescription @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+
+  analysis Json
+
+  provider      String @default("OpenAI")
+  model         String @default("gpt-5")
+  promptVersion String @default("v1")
+
+  createdAt DateTime @default(now())
+}
+
+model Comparison {
+  id String @id @default(cuid())
+
+  resumeId String
+  resume   Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  jobDescriptionId String
+
+  jobDescription JobDescription @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+
+  analysis Json
+
+  provider      String @default("OpenAI")
+  model         String @default("gpt-5")
+  promptVersion String @default("v1")
+
+  createdAt         DateTime           @default(now())
+  interviewSessions InterviewSession[]
+
+  @@index([resumeId])
+  @@index([jobDescriptionId])
+}
+
+model InterviewSession {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  comparisonId String
+
+  comparison Comparison @relation(fields: [comparisonId], references: [id], onDelete: Cascade)
+
+  difficulty InterviewDifficulty
+
+  status InterviewStatus @default(ACTIVE)
+
+  conversations Conversation[]
+
+  feedback Feedback?
+
+  startedAt DateTime @default(now())
+
+  completedAt DateTime?
+}
+
+model Conversation {
+  id String @id @default(cuid())
+
+  interviewSessionId String
+
+  interviewSession InterviewSession @relation(fields: [interviewSessionId], references: [id], onDelete: Cascade)
+
+  role String
+
+  message String
+
+  createdAt DateTime @default(now())
+
+  @@index([interviewSessionId])
+}
+
+model Feedback {
+  id String @id @default(cuid())
+
+  interviewSessionId String @unique
+
+  interviewSession InterviewSession @relation(fields: [interviewSessionId], references: [id], onDelete: Cascade)
+
+  report Json
+
+  provider      String @default("OpenAI")
+  model         String @default("gpt-5")
+  promptVersion String @default("v1")
+
+  createdAt DateTime @default(now())
+}
