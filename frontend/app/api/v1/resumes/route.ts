@@ -3,28 +3,61 @@ import { ResumeService } from "@/services/resumes.service";
 import { uploadResumeToCloudinary } from "@/utils/cloudinary.utils";
 import { NextResponse } from "next/server";
 export async function POST(request: Request) {
-  const user = await AuthService.getCurrentUser(request);
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  const formData = await request.formData();
+  try {
+    const user = await AuthService.getCurrentUser(request);
 
-  const file = formData.get("file") as File;
+    if (!user) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
 
-  const uploadResult = await uploadResumeToCloudinary(file);
-  const body = await request.json();
-  await ResumeService.uploadResume(
-    {
-        fileName: body.fileName,
+    const formData = await request.formData();
+
+    const file = formData.get("file");
+
+    if (!(file instanceof File)) {
+      return NextResponse.json(
+        { error: "PDF file is required" },
+        { status: 400 }
+      );
+    }
+
+    // Optional PDF validation
+    if (file.type !== "application/pdf") {
+      return NextResponse.json(
+        { error: "Only PDF files are allowed" },
+        { status: 400 }
+      );
+    }
+
+    const uploadResult = await uploadResumeToCloudinary(file);
+
+    await ResumeService.uploadResume(
+      {
+        fileName: file.name,
         fileUrl: uploadResult.secure_url,
-    },
-    user.id,
-  );
+      },
+      user.id
+    );
 
-  return NextResponse.json(
-    { message: "Resume uploaded successfully" },
-    { status: 200 },
-  );
+    return NextResponse.json(
+      {
+        message: "Resume uploaded successfully",
+        url: uploadResult.secure_url,
+      },
+      { status: 200 }
+    );
+
+  } catch (error) {
+    console.error("Resume upload error:", error);
+
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 }
+    );
+  }
 }
 export async function GET(request: Request) {
   const user = await AuthService.getCurrentUser(request);
