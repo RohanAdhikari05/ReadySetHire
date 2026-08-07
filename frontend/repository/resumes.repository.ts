@@ -19,6 +19,7 @@ export class ResumeRepository {
         userId: input.userId,
         fileName: input.fileName,
         fileUrl: input.fileUrl,
+        rawText: input.rawText,
         status: input.status,
       },
     });

@@ -1,7 +1,9 @@
+export const runtime = "nodejs";
 import { AuthService } from "@/services/auth.service";
 import { ResumeService } from "@/services/resumes.service";
 import { uploadResumeToCloudinary } from "@/utils/cloudinary.utils";
 import { NextResponse } from "next/server";
+import { extractPdfText } from "@/utils/pdf.utils";
 export async function POST(request: Request) {
   try {
     const user = await AuthService.getCurrentUser(request);
@@ -32,12 +34,15 @@ export async function POST(request: Request) {
       );
     }
 
+    const text = await extractPdfText(file);
+
     const uploadResult = await uploadResumeToCloudinary(file);
 
     await ResumeService.uploadResume(
       {
         fileName: file.name,
         fileUrl: uploadResult.secure_url,
+        rawText: text,
       },
       user.id
     );

@@ -25,6 +25,7 @@ export class ResumeService {
       userId,
       fileName: input.fileName,
       fileUrl: input.fileUrl,
+      rawText: input.rawText,
       status: ResumeStatus.UPLOADED,
     });
   }
