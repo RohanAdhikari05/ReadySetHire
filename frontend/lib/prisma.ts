@@ -1,10 +1,15 @@
 // lib/prisma.ts
 import { PrismaClient } from './generated/prisma/client'
+import { PrismaPg } from '@prisma/adapter-pg'
+import { Pool } from 'pg'
 
 const prismaClientSingleton = () => {
-  return new PrismaClient({
-    adapter: require('@prisma/adapter-pg'),
-  })
+  const connectionString = process.env.DATABASE_URL
+
+  const pool = new Pool({ connectionString })
+  const adapter = new PrismaPg(pool)
+
+  return new PrismaClient({ adapter })
 }
 
 declare global {
