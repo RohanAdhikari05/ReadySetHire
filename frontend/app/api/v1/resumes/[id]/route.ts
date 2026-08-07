@@ -44,7 +44,7 @@ export async function DELETE(
       );
     }
 
-    await ResumeService.deleteResume(id, user.id);
+    await ResumeService.deleteResume(user.id,id);
     return NextResponse.json(
       { message: "Resume deleted successfully" },
       { status: 200 },
